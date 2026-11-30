@@ -4,6 +4,8 @@
 #include "../include/Client.h"
 #include "../include/LoanApplication.h"
 #include "../include/Loan.h"
+#include "../include/ConsumerLoan.h"
+#include "../include/CarLoan.h"
 
 void test_client() {
     std::cout << "===== CLIENT TEST =====" << std::endl;
@@ -186,11 +188,129 @@ void test_loan() {
     std::cout << "Monthly payment: " << zero_interest_loan.calculate_monthly_payment() << std::endl;
 }
 
+void test_consumer_loan() {
+    std::cout << "===== CONSUMER LOAN TEST =====" << std::endl;
+    ConsumerLoan loan(1, 1, 1, 50000, 24, 12,"Buying electronics", 2);
+    std::cout << std::boolalpha;
+    std::cout << std::fixed << std::setprecision(2);
+
+    // Test getters
+    std::cout << "ID: " << loan.get_id() << std::endl;
+    std::cout << "Amount: " << loan.get_amount() << std::endl;
+    std::cout << "Purpose: " << loan.get_purpose() << std::endl;
+    std::cout << "Commission rate: " << loan.get_commission_rate() << std::endl;
+
+    // Test loan type
+    std::cout << "Consumer type: " << (loan.get_loan_type() == LoanType::CONSUMER) << std::endl;
+
+    // Test validation
+    std::cout << "Validate: " << loan.validate() << std::endl;
+
+    // Test calculations
+    std::cout << "Commission: " << loan.calculate_commission() << std::endl;
+    std::cout << "Monthly payment: " << loan.calculate_monthly_payment() << std::endl;
+
+    // Test issuing
+    std::cout << "Issue: " << loan.issue("28.11.2026") << std::endl;
+    std::cout << "Generate schedule: " << loan.generate_payment_schedule() << std::endl;
+    std::cout << "Payment count: " << loan.get_payment_schedule().get_payment_count() << std::endl;
+    std::cout << "Total payment: " << loan.calculate_total_payment() << std::endl;
+    std::cout << "Overpayment: " << loan.calculate_overpayment() << std::endl;
+
+    // Test invalid consumer loans
+    std::cout << std::endl << "===== INVALID CONSUMER LOANS =====" << std::endl;
+    ConsumerLoan empty_purpose(2, 2, 1, 50000, 24, 12, "", 2);
+    ConsumerLoan negative_commission(3, 3, 1, 50000, 24, 12,
+                                     "Electronics", -2);
+    ConsumerLoan excessive_commission(4, 4, 1, 50000, 24, 12,
+                                      "Electronics", 101);
+    ConsumerLoan zero_commission(5, 5, 1, 50000, 24, 12,
+                                 "Electronics", 0);
+
+    std::cout << "Empty purpose: " << empty_purpose.validate() << std::endl;
+    std::cout << "Negative commission: " << negative_commission.validate() << std::endl;
+    std::cout << "Excessive commission: " << excessive_commission.validate() << std::endl;
+    std::cout << "Zero commission: " << zero_commission.validate() << std::endl;
+    std::cout << "Issue invalid loan: " << empty_purpose.issue("28.11.2026") << std::endl;
+}
+
+void test_car_loan() {
+    std::cout << std::endl << "===== CAR LOAN TEST =====" << std::endl;
+
+    CarLoan loan(1, 1, 1, 24, 12,
+                 "Toyota Camry", 500000, 100000, 2);
+
+    std::cout << std::boolalpha;
+    std::cout << std::fixed << std::setprecision(2);
+
+    // Test getters
+    std::cout << "ID: " << loan.get_id() << std::endl;
+    std::cout << "Car model: " << loan.get_car_model() << std::endl;
+    std::cout << "Car price: " << loan.get_car_price() << std::endl;
+    std::cout << "Down payment: " << loan.get_down_payment() << std::endl;
+    std::cout << "Loan amount: " << loan.get_amount() << std::endl;
+    std::cout << "Commission rate: " << loan.get_commission_rate() << std::endl;
+
+    // Test loan type
+    std::cout << "Car type: " << (loan.get_loan_type() == LoanType::CAR) << std::endl;
+
+    // Test validation
+    std::cout << "Validate: " << loan.validate() << std::endl;
+
+    // Test calculations
+    std::cout << "Commission: " << loan.calculate_commission() << std::endl;
+
+    std::cout << "Monthly payment: " << loan.calculate_monthly_payment() << std::endl;
+
+    // Test issuing
+    std::cout << "Issue: " << loan.issue("28.11.2026") << std::endl;
+    std::cout << "Generate schedule: " << loan.generate_payment_schedule() << std::endl;
+    std::cout << "Payment count: " << loan.get_payment_schedule().get_payment_count() << std::endl;
+    std::cout << "Total payment: " << loan.calculate_total_payment() << std::endl;
+    std::cout << "Overpayment: " << loan.calculate_overpayment() << std::endl;
+    std::cout << "Remaining debt: " << loan.get_remaining_debt() << std::endl;
+
+    // Test validation
+    std::cout << std::endl << "===== CAR LOAN VALIDATION =====" << std::endl;
+
+    CarLoan low_payment(2, 2, 1, 24, 12,
+                        "Toyota Camry", 500000, 50000, 2);
+    CarLoan minimum_payment(3, 3, 1, 24, 12,
+                            "Toyota Camry", 500000, 100000, 2);
+    CarLoan high_payment(4, 4, 1, 24, 12,
+                         "Toyota Camry", 500000, 150000, 2);
+    CarLoan full_payment(5, 5, 1, 24, 12,
+                         "Toyota Camry", 500000, 500000, 2);
+    CarLoan empty_model(6, 6, 1, 24, 12,
+                        "", 500000, 100000, 2);
+    CarLoan invalid_price(7, 7, 1, 24, 12,
+                          "Toyota Camry", -500000, 100000, 2);
+    CarLoan negative_commission(8, 8, 1, 24, 12,
+                                 "Toyota Camry", 500000, 100000, -2);
+    CarLoan excessive_commission(9, 9, 1, 24, 12,
+                                  "Toyota Camry", 500000, 100000, 101);
+    CarLoan zero_commission(10, 10, 1, 24, 12,
+                             "Toyota Camry", 500000, 100000, 0);
+
+    std::cout << "Down payment 10%: " << low_payment.validate() << std::endl;
+    std::cout << "Down payment 20%: " << minimum_payment.validate() << std::endl;
+    std::cout << "Down payment 30%: " << high_payment.validate() << std::endl;
+    std::cout << "Down payment 100%: " << full_payment.validate() << std::endl;
+    std::cout << "Empty car model: " << empty_model.validate() << std::endl;
+    std::cout << "Invalid car price: " << invalid_price.validate() << std::endl;
+    std::cout << "Negative commission: " << negative_commission.validate() << std::endl;
+    std::cout << "Excessive commission: " << excessive_commission.validate() << std::endl;
+    std::cout << "Zero commission: " << zero_commission.validate() << std::endl;
+    std::cout << "Issue invalid loan: " << low_payment.issue("28.11.2026") << std::endl;
+}
+
 int main() {
     // test_client();
     // test_loan_application();
     // test_payment_schedule();
-    test_loan();
+    // test_loan();
+    test_consumer_loan();
+    test_car_loan();
 
     return 0;
 }

@@ -33,7 +33,7 @@ public:
     LoanStatus get_status() const;
     const PaymentSchedule& get_payment_schedule() const;
 
-    bool validate() const;
+    virtual bool validate() const;
     double calculate_monthly_payment() const;
     double calculate_total_payment() const;
     double calculate_overpayment() const;
