@@ -6,6 +6,8 @@
 #include "../include/Loan.h"
 #include "../include/ConsumerLoan.h"
 #include "../include/CarLoan.h"
+#include "../include/Scoring.h"
+#include "../include/Contract.h"
 
 void test_client() {
     std::cout << "===== CLIENT TEST =====" << std::endl;
@@ -304,13 +306,106 @@ void test_car_loan() {
     std::cout << "Issue invalid loan: " << low_payment.issue("28.11.2026") << std::endl;
 }
 
+void test_scoring() {
+    std::cout << std::endl << "===== SCORING TEST =====" << std::endl;
+    std::cout << std::boolalpha;
+    std::cout << std::fixed << std::setprecision(2);
+
+    Scoring scoring;
+    Client client(1, "John Smith", 30, "0991234567", 30000, 10000);
+    LoanApplication application(1, 1, 50000, 12, LoanType::CONSUMER, "30.11.2026");
+    ConsumerLoan loan(1, 1, 1, 50000, 24, 12, "Electronics", 2);
+    double monthly_payment = loan.calculate_monthly_payment();
+
+    std::cout << "Available income: " << client.get_available_income() << std::endl;
+    std::cout << "Monthly payment: " << monthly_payment << std::endl;
+    std::cout << "Debt ratio: " << scoring.calculate_debt_ratio(client, monthly_payment) * 100 << "%" << std::endl;
+    std::cout << "Score: " << scoring.calculate_score(client, monthly_payment) << std::endl;
+    std::cout << "Can approve: " << scoring.can_approve(client, monthly_payment) << std::endl;
+
+    // Test application evaluation
+
+    std::cout << "Evaluate before verification: " << scoring.evaluate(client, application, monthly_payment)
+              << std::endl;
+    std::cout << "Verify application: " << application.mark_verified() << std::endl;
+    std::cout << "Evaluate: " << scoring.evaluate(client, application, monthly_payment) << std::endl;
+    std::cout << "Application score: " << application.get_scoring_score() << std::endl;
+    std::cout << "Scored status: " << (application.get_status() == ApplicationStatus::SCORED) << std::endl;
+
+    // Test invalid clients
+
+    std::cout << std::endl << "===== SCORING VALIDATION =====" << std::endl;
+    Client low_income(2, "Low income", 30, "0991234567", 10000, 7000);
+    Client no_income(3, "No available income", 30,"0991234567", 20000, 20000);
+    Client underage(4, "Underage", 17,"0991234567", 30000, 10000);
+
+    std::cout << "Low income approved: " << scoring.can_approve(low_income, monthly_payment) << std::endl;
+    std::cout << "No available income approved: " << scoring.can_approve(no_income, monthly_payment) << std::endl;
+    std::cout << "Underage approved: " << scoring.can_approve(underage, monthly_payment) << std::endl;
+    std::cout << "Zero payment approved: " << scoring.can_approve(client, 0) << std::endl;
+    std::cout << "Negative payment approved: " << scoring.can_approve(client, -1000) << std::endl;
+}
+
+void test_contract() {
+    std::cout << std::endl << "===== CONTRACT TEST =====" << std::endl;
+    std::cout << std::boolalpha;
+    std::cout << std::fixed << std::setprecision(2);
+
+    ConsumerLoan loan(1, 1, 1, 50000, 24, 12,"Buying electronics", 2);
+    Contract contract(1, loan, "30.11.2026");
+
+    // Test validation
+    std::cout << "Validate: " << contract.validate() << std::endl;
+
+    // Test signing
+    std::cout << std::endl << "===== CONTRACT SIGNING =====" << std::endl;
+
+    std::cout << "Initially signed: " << contract.is_signed() << std::endl;
+    std::cout << "Sign without date: " << contract.sign("") << std::endl;
+    std::cout << "Sign: " << contract.sign("30.11.2026") << std::endl;
+    std::cout << "Signed status: " << contract.is_signed() << std::endl;
+    std::cout << "Signed at: " << contract.get_signed_at() << std::endl;
+    std::cout << "Sign again: " << contract.sign("01.12.2026") << std::endl;
+
+    // Test invalid contracts
+    std::cout << std::endl << "===== INVALID CONTRACTS =====" << std::endl;
+
+    Contract invalid_id(0, loan, "30.11.2026");
+    Contract empty_date(2, loan, "");
+
+    ConsumerLoan invalid_loan(3, 3, 1, -50000, 24, 12,
+    "Electronics", 2);
+    Contract invalid_contract(3, invalid_loan, "30.11.2026");
+
+    std::cout << "Invalid ID: " << invalid_id.validate() << std::endl;
+    std::cout << "Empty date: " << empty_date.validate() << std::endl;
+    std::cout << "Invalid loan: " << invalid_contract.validate() << std::endl;
+
+    std::cout << "Sign invalid contract: " << invalid_contract.sign("30.11.2026") << std::endl;
+
+    // Test car loan contract
+    std::cout << std::endl << "===== CAR LOAN CONTRACT =====" << std::endl;
+
+    CarLoan car_loan(4, 4, 1, 24, 12, "Toyota Camry", 500000, 100000, 2);
+    Contract car_contract(4, car_loan, "30.11.2026");
+
+    std::cout << "Car type: " << (car_contract.get_loan_type() == LoanType::CAR) << std::endl;
+    std::cout << "Amount: " << car_contract.get_amount() << std::endl;
+    std::cout << "Commission: " << car_contract.get_commission() << std::endl;
+    std::cout << "Validate: " << car_contract.validate() << std::endl;
+    std::cout << "Sign: " << car_contract.sign("30.11.2026") << std::endl;
+}
+
 int main() {
     // test_client();
     // test_loan_application();
     // test_payment_schedule();
     // test_loan();
-    test_consumer_loan();
-    test_car_loan();
+    // test_consumer_loan();
+    // test_car_loan();
+    test_scoring();
+    test_contract();
+
 
     return 0;
 }
