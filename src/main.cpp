@@ -8,6 +8,7 @@
 #include "../include/CarLoan.h"
 #include "../include/Scoring.h"
 #include "../include/Contract.h"
+#include "../include/Bank.h"
 
 void test_client() {
     std::cout << "===== CLIENT TEST =====" << std::endl;
@@ -396,6 +397,107 @@ void test_contract() {
     std::cout << "Sign: " << car_contract.sign("30.11.2026") << std::endl;
 }
 
+void test_bank() {
+    std::cout << "===== BANK TEST =====" << std::endl;
+    std::cout << std::boolalpha;
+    std::cout << std::fixed << std::setprecision(2);
+
+    Bank bank("Credit Bank", 1000000);
+
+    std::cout << "Bank name: " << bank.get_name() << std::endl;
+    std::cout << "Initial funds: " << bank.get_available_funds() << std::endl;
+    std::cout << std::endl << "===== CLIENT REGISTRATION =====" << std::endl;
+
+    int client_id = bank.add_client("John Smith", 30, "0991234567",30000, 10000);
+
+    std::cout << "Client ID: " << client_id << std::endl;
+    std::cout << "Client count: " << bank.get_clients().size() << std::endl;
+
+    std::cout << std::endl << "===== APPLICATION =====" << std::endl;
+    int application_id = bank.submit_application(client_id, 50000, 12, LoanType::CONSUMER,"02.12.2026");
+
+    std::cout << "Application ID: " << application_id << std::endl;
+    std::cout << "Queue size: " << bank.get_pending_application_count() << std::endl;
+    std::cout << "Next application: " << bank.get_next_application_id() << std::endl;
+
+    // Verify application
+    std::cout << "Verify: " << bank.verify_application(application_id) << std::endl;
+
+    // Process application
+    std::cout << std::endl << "===== SCORING =====" << std::endl;
+    std::cout << "Process: " << bank.process_consumer_application(24, "Electronics", 2) << std::endl;
+    std::cout << "Queue size: " << bank.get_pending_application_count() << std::endl;
+
+    const LoanApplication& application = bank.get_applications().back();
+
+    std::cout << "Scoring score: " << application.get_scoring_score() << std::endl;
+    std::cout << "Approved: " << (application.get_status() == ApplicationStatus::APPROVED) << std::endl;
+    std::cout << "Loan count: " << bank.get_loans().size() << std::endl;
+
+    if (bank.get_loans().empty()) {
+        return;
+    }
+
+    int loan_id = bank.get_loans().back()->get_id();
+
+    // Prepare contract
+    std::cout << std::endl << "===== CONTRACT =====" << std::endl;
+    std::cout << "Prepare: " << bank.prepare_contract(application_id, "02.12.2026") << std::endl;
+    std::cout << "Contract count: " << bank.get_contracts().size() << std::endl;
+
+    if (bank.get_contracts().empty()) {
+        return;
+    }
+
+    int contract_id = bank.get_contracts().back().get_id();
+
+    std::cout << "Issue before signing: " << bank.issue_loan(loan_id, "02.12.2026") << std::endl;
+    std::cout << "Sign: " << bank.sign_contract(contract_id, "02.12.2026") << std::endl;
+
+    // Issue loan
+    std::cout << std::endl << "===== LOAN ISSUING =====" << std::endl;
+    std::cout << "Issue: " << bank.issue_loan(loan_id, "02.12.2026") << std::endl;
+    std::cout << "Issue again: " << bank.issue_loan(loan_id, "02.12.2026") << std::endl;
+
+    const Loan& loan = *bank.get_loans().back();
+
+    std::cout << "Loan active: " << (loan.get_status() == LoanStatus::ACTIVE) << std::endl;
+    std::cout << "Monthly payment: " << loan.calculate_monthly_payment() << std::endl;
+    std::cout << "Payment count: " << loan.get_payment_schedule().get_payment_count() << std::endl;
+    std::cout << "Remaining debt: " << loan.get_remaining_debt() << std::endl;
+
+    // Complete application
+    std::cout << std::endl << "===== APPLICATION COMPLETION =====" << std::endl;
+    std::cout << "Complete: " << bank.complete_application(application_id) << std::endl;
+    std::cout << "Completed status: " << (application.get_status() == ApplicationStatus::COMPLETED) << std::endl;
+    std::cout << "Remaining bank funds: " << bank.get_available_funds() << std::endl;
+
+    // Deposit funds
+    std::cout << "Deposit: " << bank.deposit_funds(100000) << std::endl;
+    std::cout << "Updated bank funds: " << bank.get_available_funds() << std::endl;
+}
+
+void test_bank_rejection() {
+    std::cout << std::endl << "===== BANK REJECTION TEST =====" << std::endl;
+    std::cout << std::boolalpha;
+
+    Bank bank("Credit Bank", 1000000);
+    int client_id = bank.add_client("Low income client", 30, "0991234567",10000, 8000);
+    int application_id = bank.submit_application(client_id,50000,12,LoanType::CONSUMER,"02.12.2026");
+
+    std::cout << "Verify: " << bank.verify_application(application_id) << std::endl;
+    std::cout << "Process: " << bank.process_consumer_application(24, "Electronics", 2) << std::endl;
+
+    const LoanApplication& application = bank.get_applications().back();
+
+    std::cout << "Rejected: " << (application.get_status() == ApplicationStatus::REJECTED) << std::endl;
+    std::cout << "Rejection reason: " << application.get_rejection_reason() << std::endl;
+    std::cout << "Loan count: " << bank.get_loans().size() << std::endl;
+    std::cout << "Prepare rejected contract: " << bank.prepare_contract(application_id, "02.12.2026") << std::endl;
+    std::cout << "Queue size: " << bank.get_pending_application_count() << std::endl;
+    std::cout << "Bank funds: " << bank.get_available_funds() << std::endl;
+}
+
 int main() {
     // test_client();
     // test_loan_application();
@@ -403,9 +505,10 @@ int main() {
     // test_loan();
     // test_consumer_loan();
     // test_car_loan();
-    test_scoring();
-    test_contract();
-
+    // test_scoring();
+    // test_contract();
+    test_bank();
+    test_bank_rejection();
 
     return 0;
 }
