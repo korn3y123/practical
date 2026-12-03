@@ -12,8 +12,13 @@ Contract::Contract(int id, const Loan& loan, const std::string& created_at)
       term(loan.get_term()),
       commission(loan.calculate_commission()),
       monthly_payment(loan.calculate_monthly_payment()),
-      total_payment(loan.calculate_total_payment()),
-      created_at(created_at) {}
+      created_at(created_at) {
+    PaymentSchedule schedule;
+
+    if (schedule.generate(amount, interest_rate, term, monthly_payment, created_at)) {
+        total_payment = std::round((schedule.get_total_payment() + commission) * 100) / 100;
+    }
+}
 
 int Contract::get_id() const {
     return id;

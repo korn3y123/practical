@@ -366,7 +366,7 @@ bool Bank::issue_loan(int loan_id, const std::string& date) {
         return false;
     }
 
-    double total_payment = temporary_schedule.get_total_payment() + loan->calculate_commission();
+    double total_payment = std::round((temporary_schedule.get_total_payment() + loan->calculate_commission()) * 100) / 100;
 
     if (std::abs(total_payment - contract->get_total_payment()) > 0.001) {
         return false;
